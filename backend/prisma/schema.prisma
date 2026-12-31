@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  phone        String?
+  passwordHash String
+  role         String // "customer" | "partner"
+  createdAt    DateTime  @default(now())
+  bookings     Booking[] @relation("CustomerBookings")
+  jobs         Booking[] @relation("PartnerJobs")
+}
+
+model Booking {
+  id             String         @id @default(cuid())
+  trackingCode   String         @unique
+  customerId     String
+  customer       User           @relation("CustomerBookings", fields: [customerId], references: [id])
+  partnerId      String?
+  partner        User?          @relation("PartnerJobs", fields: [partnerId], references: [id])
+  pickupArea     String
+  dropArea       String
+  pickupAddress  String
+  dropAddress    String
+  bagCount       Int
+  bagSize        String // small | medium | large
+  pickupDate     String // YYYY-MM-DD
+  timeSlot       String // e.g. "09:00-11:00"
+  distanceKm     Float
+  price          Int
+  cabFare        Int
+  partnerEarning Int
+  notes          String?
+  status         String         @default("requested") // requested | assigned | picked_up | in_transit | delivered | cancelled
+  paymentStatus  String         @default("pending") // pending | paid | refunded
+  paymentRef     String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  events         BookingEvent[]
+}
+
+model BookingEvent {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  status    String
+  note      String?
+  createdAt DateTime @default(now())
+}
